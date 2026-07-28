@@ -1,3 +1,7 @@
+<p align="center">
+    <img src="arts/modularavel-cloudflare-stream-video.png" alt="Cloudflare Stream Video Package Banner" width="100%" />
+</p>
+
 <div align="center">
     <h1>Cloudflare Stream Video Package</h1>
 </div>
@@ -83,15 +87,15 @@ After publishing the config file, edit `config/cloudflare-stream-video.php` to m
 
 ### 🔑 Required Settings
 
-| Parameter | Environment Variable | Description |
-|:---|:---|:---|
+| 🔧 Key | 🌿 Env Variable | 📝 Description |
+|--------|----------------|----------------|
 | `account_id` | `CLOUDFLARE_STREAM_ACCOUNT_ID` | Your Cloudflare account identifier |
 | `api_token` | `CLOUDFLARE_STREAM_API_TOKEN` | API token with "Stream Edit" or "Stream Read" permissions |
 
 ### ⚙️ Optional Settings
 
-| Parameter | Environment Variable | Default | Description |
-|:---|:---|:---|:---|
+| 🔧 Key | 🌿 Env Variable | 💡 Default | 📝 Description |
+|--------|----------------|-----------|----------------|
 | `timeout` | `CLOUDFLARE_STREAM_TIMEOUT` | `120` | HTTP request timeout in seconds |
 | `defaults` | — | `[]` | Default key-value pairs merged into every API request body |
 | `require_signed_urls` | `CLOUDFLARE_STREAM_REQUIRE_SIGNED_URLS` | `false` | Whether videos require signed URLs for playback |
@@ -486,6 +490,28 @@ php artisan cloudflare-stream-video:watermark apply \
 # Remove a watermark from a video
 php artisan cloudflare-stream-video:watermark remove \
     --video-uid=cab807e0c477d01baq20f66c3d1dfc26cf
+```
+
+## 🧪 Testes
+
+<p align="center">
+    <img src="arts/tests.webp" alt="Cloudflare Stream Video Package Tests" width="100%" />
+</p>
+
+O pacote conta com **86 testes** e **150 assertions** usando Pest PHP:
+
+```bash
+# Rodar o conjunto completo de testes
+composer test
+
+# Rodar apenas testes unitários
+composer test:unit
+
+# Rodar verificação de estilo (Pint)
+composer lint:check
+
+# Rodar análise estática (PHPStan)
+composer analyse
 ```
 
 ## 📚 Contribute
