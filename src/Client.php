@@ -14,6 +14,7 @@ use Modularavel\CloudflareStreamVideo\Contracts\CloudflareStreamVideoInterface;
 use Modularavel\CloudflareStreamVideo\Exceptions\CloudflareStreamException;
 use Modularavel\CloudflareStreamVideo\Models\DirectUpload;
 use Modularavel\CloudflareStreamVideo\Models\Video;
+use Modularavel\CloudflareStreamVideo\Models\Watermark;
 use Throwable;
 
 /**
@@ -362,5 +363,158 @@ class Client implements CloudflareStreamVideoInterface
         $response = $this->request('DELETE', $this->baseUrl('stream/'.$identifier));
 
         return (bool) ($response['success'] ?? false);
+    }
+
+    /**
+     * Create a new watermark configuration for the account.
+     *
+     * The watermark image must be publicly accessible via the provided URL.
+     * Cloudflare Stream fetches the image and stores it as a watermark
+     * that can be applied to videos during playback or encoding.
+     *
+     * @param  string  $name  Human-readable name for the watermark.
+     * @param  string  $url  Publicly accessible URL to the watermark image (PNG/SVG recommended).
+     * @param  string  $position  Placement on the video frame (e.g. "top-left", "bottom-right", "center").
+     * @param  float  $opacity  Opacity of the watermark overlay, from 0.0 (transparent) to 1.0 (opaque).
+     * @param  int  $width  Width of the watermark in pixels.
+     * @param  int  $height  Height of the watermark in pixels.
+     * @return Watermark The created watermark object with its assigned UID.
+     *
+     * @throws CloudflareStreamException When the API returns an error or the request fails.
+     */
+    public function createWatermark(string $name, string $url, string $position = 'bottom-right', float $opacity = 1.0, int $width = 0, int $height = 0): Watermark
+    {
+        $body = [
+            'name' => $name,
+            'url' => $url,
+            'position' => $position,
+            'opacity' => $opacity,
+            'width' => $width,
+            'height' => $height,
+        ];
+
+        $response = $this->request('POST', $this->baseUrl('stream/watermarks'), $body);
+
+        return Watermark::fromApi($response['result'] ?? []);
+    }
+
+    /**
+     * List all watermark configurations for the account.
+     *
+     * @param  array<string, mixed>  $filters  Optional query filters (e.g. pagination, name search).
+     * @return array<int, Watermark> List of watermark objects.
+     */
+    public function listWatermarks(array $filters = []): array
+    {
+        $query = http_build_query($filters);
+
+        $url = $this->baseUrl('stream/watermarks').($query !== '' ? '?'.$query : '');
+
+        $response = $this->request('GET', $url);
+
+        $results = $response['result'] ?? [];
+
+        if (! is_array($results)) {
+            return [];
+        }
+
+        return array_map(fn (array $watermark): Watermark => Watermark::fromApi($watermark), $results);
+    }
+
+    /**
+     * Retrieve a single watermark by its UID.
+     *
+     * @param  string  $uid  The Cloudflare-assigned watermark identifier.
+     * @return Watermark The watermark object.
+     *
+     * @throws CloudflareStreamException When the watermark is not found or the API returns an error.
+     */
+    public function getWatermark(string $uid): Watermark
+    {
+        $response = $this->request('GET', $this->baseUrl('stream/watermarks/'.$uid));
+
+        return Watermark::fromApi($response['result'] ?? []);
+    }
+
+    /**
+     * Update an existing watermark configuration.
+     *
+     * Only the provided fields are changed; omitted fields retain their current values.
+     *
+     * @param  string  $uid  The Cloudflare-assigned watermark identifier.
+     * @param  array<string, mixed>  $attributes  Associative array of fields to update.
+     * @return Watermark The updated watermark object.
+     *
+     * @throws CloudflareStreamException When the API returns an error or the watermark is not found.
+     */
+    public function updateWatermark(string $uid, array $attributes = []): Watermark
+    {
+        $response = $this->request('PUT', $this->baseUrl('stream/watermarks/'.$uid), $attributes);
+
+        return Watermark::fromApi($response['result'] ?? []);
+    }
+
+    /**
+     * Delete a watermark configuration from the account.
+     *
+     * Note: Deleting a watermark does not remove it from videos that have
+     * already been published with it applied. Those videos will continue
+     * to display the watermark until re-published or the watermark is
+     * re-applied with a different configuration.
+     *
+     * @param  string  $uid  The Cloudflare-assigned watermark identifier.
+     * @return bool True if the deletion was successful.
+     *
+     * @throws CloudflareStreamException When the API returns an error.
+     */
+    public function deleteWatermark(string $uid): bool
+    {
+        $response = $this->request('DELETE', $this->baseUrl('stream/watermarks/'.$uid));
+
+        return (bool) ($response['success'] ?? false);
+    }
+
+    /**
+     * Apply a watermark to a specific video.
+     *
+     * This associates the watermark with the video so that it is overlaid
+     * during playback. The watermark must already exist in the account.
+     *
+     * @param  string  $videoUid  The Cloudflare-assigned video identifier.
+     * @param  string  $watermarkUid  The Cloudflare-assigned watermark identifier.
+     * @return Video The updated video object with the watermark applied.
+     *
+     * @throws CloudflareStreamException When the API returns an error or either resource is not found.
+     */
+    public function applyWatermark(string $videoUid, string $watermarkUid): Video
+    {
+        $response = $this->request(
+            'PUT',
+            $this->baseUrl('stream/'.$videoUid.'/watermark'),
+            ['watermark' => ['uid' => $watermarkUid]],
+        );
+
+        return Video::fromApi($response['result'] ?? []);
+    }
+
+    /**
+     * Remove a watermark from a specific video.
+     *
+     * This disassociates the watermark from the video so that it is no
+     * longer overlaid during playback.
+     *
+     * @param  string  $videoUid  The Cloudflare-assigned video identifier.
+     * @return Video The updated video object with the watermark removed.
+     *
+     * @throws CloudflareStreamException When the API returns an error or the video is not found.
+     */
+    public function removeWatermark(string $videoUid): Video
+    {
+        $response = $this->request(
+            'DELETE',
+            $this->baseUrl('stream/'.$videoUid.'/watermark'),
+        );
+
+        return Video::fromApi($response['result'] ?? []);
     }
 }

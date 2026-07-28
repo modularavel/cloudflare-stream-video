@@ -18,6 +18,10 @@
 - Comprehensive Pest test suite: Unit, Feature, Browser, and Architecture tests
 - GitHub Actions CI workflow with parallel Pint, PHPStan, and Pest execution
 - Automated changelog generation via GitHub Actions
+- Watermark management: `Watermark` model, full CRUD client methods (`createWatermark`, `listWatermarks`, `getWatermark`, `updateWatermark`, `deleteWatermark`), apply/remove watermark on videos, and `WatermarkCommand` Artisan command
+- Webhook integration: `StreamWebhookController` for receiving Cloudflare Stream notifications, `ProcessStreamWebhookJob` background job for async processing, `StreamVideoProcessed` event for broadcasting completion, webhook route registration, and `cloudflare_stream_webhooks` migration for auditing
+- Webhook signature verification using HMAC-SHA256 with configurable secret
+- Config entries for watermark defaults and webhook secret/route
 
 ### Changed
 - Renamed `setHttpFactory()` to `setHttp()` in Client for clarity
@@ -25,6 +29,8 @@
 - Improved Video model docblock with full `@property-read` annotations
 - Fixed Video `fromApi()` to extract `status.state` from the status detail object
 - Fixed playback URL normalization to use `(string)` casts instead of `(array)`
+- Added watermark configuration section to published config
+- Added webhook configuration section to published config
 
 ### Fixed
 - PHPStan errors: removed unused `$app` property, fixed `HttpFactory` import, added `$defaults` property declaration

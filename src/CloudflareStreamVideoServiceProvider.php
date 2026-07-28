@@ -10,6 +10,7 @@ use Modularavel\CloudflareStreamVideo\Console\Commands\CloudflareStreamVideoComm
 use Modularavel\CloudflareStreamVideo\Console\Commands\GenerateSignedUrlCommand;
 use Modularavel\CloudflareStreamVideo\Console\Commands\ImportVideoCommand;
 use Modularavel\CloudflareStreamVideo\Console\Commands\SyncVideosCommand;
+use Modularavel\CloudflareStreamVideo\Console\Commands\WatermarkCommand;
 
 /**
  * Laravel Service Provider for the Cloudflare Stream Video package.
@@ -88,6 +89,10 @@ class CloudflareStreamVideoServiceProvider extends ServiceProvider
             ImportVideoCommand::class,
             SyncVideosCommand::class,
             GenerateSignedUrlCommand::class,
+            WatermarkCommand::class,
         ]);
+
+        // Load webhook routes for processing Cloudflare Stream notifications.
+        $this->loadRoutesFrom(__DIR__.'/../routes/cloudflare-stream-video-webhooks.php');
     }
 }

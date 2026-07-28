@@ -9,6 +9,7 @@ use Modularavel\CloudflareStreamVideo\Contracts\CloudflareStreamVideoInterface;
 use Modularavel\CloudflareStreamVideo\Exceptions\InvalidSigningKeyException;
 use Modularavel\CloudflareStreamVideo\Models\DirectUpload;
 use Modularavel\CloudflareStreamVideo\Models\Video;
+use Modularavel\CloudflareStreamVideo\Models\Watermark;
 
 /**
  * The primary entry-point of the `modularavel/cloudflare-stream-video` package.
@@ -175,6 +176,62 @@ class CloudflareStreamVideo implements CloudflareStreamVideoInterface
     public function deleteVideo(string $identifier): bool
     {
         return $this->client()->deleteVideo($identifier);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function createWatermark(string $name, string $url, string $position = 'bottom-right', float $opacity = 1.0, int $width = 0, int $height = 0): Watermark
+    {
+        return $this->client()->createWatermark($name, $url, $position, $opacity, $width, $height);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function listWatermarks(array $filters = []): array
+    {
+        return $this->client()->listWatermarks($filters);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getWatermark(string $uid): Watermark
+    {
+        return $this->client()->getWatermark($uid);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function updateWatermark(string $uid, array $attributes = []): Watermark
+    {
+        return $this->client()->updateWatermark($uid, $attributes);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function deleteWatermark(string $uid): bool
+    {
+        return $this->client()->deleteWatermark($uid);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function applyWatermark(string $videoUid, string $watermarkUid): Video
+    {
+        return $this->client()->applyWatermark($videoUid, $watermarkUid);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function removeWatermark(string $videoUid): Video
+    {
+        return $this->client()->removeWatermark($videoUid);
     }
 
     /**

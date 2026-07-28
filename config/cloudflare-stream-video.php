@@ -122,4 +122,48 @@ return [
     */
 
     'customer_domain' => env('CLOUDFLARE_STREAM_CUSTOMER_DOMAIN', ''),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Watermark Configuration
+    |--------------------------------------------------------------------------
+    |
+    | Cloudflare Stream supports watermark overlays that can be applied to
+    | videos during playback. Watermarks are managed per-account and
+    | associated with videos via their UID.
+    |
+    | Set the default watermark position and opacity here, or override
+    | per-watermark when creating or applying them.
+    |
+    */
+
+    'watermark' => [
+        'default_position' => 'bottom-right',
+        'default_opacity' => 1.0,
+        'default_width' => 0,
+        'default_height' => 0,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Webhook Configuration
+    |--------------------------------------------------------------------------
+    |
+    | Cloudflare Stream can send webhook notifications when video processing
+    | events occur (e.g. ready, error). Configure the webhook secret and
+    | the route path that will receive these notifications.
+    |
+    | The webhook secret is used to verify that incoming requests genuinely
+    | originate from Cloudflare Stream and have not been tampered with.
+    |
+    | You may set these via environment variables:
+    |   CLOUDFLARE_STREAM_WEBHOOK_SECRET
+    |   CLOUDFLARE_STREAM_WEBHOOK_ROUTE
+    |
+    */
+
+    'webhook' => [
+        'secret' => env('CLOUDFLARE_STREAM_WEBHOOK_SECRET', ''),
+        'route' => env('CLOUDFLARE_STREAM_WEBHOOK_ROUTE', 'cloudflare-stream-video/webhook'),
+    ],
 ];
