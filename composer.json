@@ -1,7 +1,7 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
     "name": "modularavel/cloudflare-stream-video",
-    "description": "Cloudflare Stream Video Package for Laravel Framework",
+    "description": "A Laravel package that provides an idiomatic, strongly typed interface to the Cloudflare Stream Video API. Upload, manage, and stream videos with signed URLs, watermark overlays, and webhook-driven processing.",
     "version": "0.1.0",
     "keywords": [
         "laravel",
