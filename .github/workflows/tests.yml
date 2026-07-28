@@ -90,7 +90,7 @@ jobs:
 
       - name: Post CHANGELOG suggestion comment
         if: steps.conventions.outputs.features != '0' || steps.conventions.outputs.fixes != '0'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const features = parseInt(context.payload.steps.flaws.outputs.features || '0');
