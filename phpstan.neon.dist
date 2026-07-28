@@ -6,3 +6,6 @@ parameters:
         - database
         - routes
     tmpDir: build/phpstan
+    configDirectories:
+        - config
+    noEnvCallsOutsideOfConfig: false

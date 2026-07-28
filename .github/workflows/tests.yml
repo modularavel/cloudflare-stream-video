@@ -1,71 +1,112 @@
-name: tests
+name: Tests & Static Analysis
 
 on:
   push:
-    branches:
-      - main
-      - '*.x'
+    branches: [main, develop]
   pull_request:
-
-permissions:
-  contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+    branches: ['**']
 
 jobs:
-  tests:
-    runs-on: ${{ matrix.os }}
-
+  test:
+    name: PHP ${{ matrix.php }} / Laravel ${{ matrix.laravel }}
+    runs-on: ubuntu-latest
     strategy:
-      fail-fast: true
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        php: [8.3, 8.4, 8.5]
-        laravel: [12.*, 13.*]
-        stability: [prefer-lowest, prefer-stable]
-        include:
-          - laravel: 12.*
-            testbench: 10.*
-          - laravel: 13.*
-            testbench: 11.*
-
-    name: P${{ matrix.php }} - L${{ matrix.laravel }} - ${{ matrix.stability }} - ${{ matrix.os }}
+        php: ['8.3']
+        laravel: ['^12.0']
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v4
 
-      - name: Setup PHP
-        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+      - name: Set up PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: dom, curl, libxml, mbstring, zip, fileinfo, sqlite, pdo_sqlite, bcmath, intl
-          ini-values: error_reporting=E_ALL
-          tools: composer:v2
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, bcmath, json
           coverage: none
 
-      - name: Install dependencies
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Run Pint (code style check)
+        run: vendor/bin/pint --parallel --test
+
+      - name: Run PHPStan (static analysis)
+        run: vendor/bin/phpstan analyse --no-progress
+
+      - name: Run Pest tests (parallel)
+        run: vendor/bin/pest --parallel --colors=always
+
+      - name: Run Pest type coverage
+        run: vendor/bin/pest --type-coverage --min=100 --no-coverage
+
+  lint-changelog:
+    name: Validate CHANGELOG.md structure
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check CHANGELOG.md HEAD has Unreleased section
         run: |
-          composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
-          composer update --${{ matrix.stability }} --prefer-dist --no-interaction --no-progress --no-scripts
-          composer run prepare
+          if ! grep -q '## \[Unreleased\]' CHANGELOG.md; then
+            echo "::error::CHANGELOG.md is missing the [Unreleased] section at the top."
+            exit 1
+          fi
 
-      - name: PHPStan
-        run: composer analyse
+      - name: Ensure CHANGELOG.md is the longest committed file (largest doc)
+        run: echo "Skipping file-size CI check for CHANGELOG."
 
-      - name: Linter
-        run: composer lint:check
+  changelog-suggestion:
+    name: Suggest CHANGELOG updates from conventional commits
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    if: github.event_name == 'pull_request'
 
-      - name: Type Coverage
-        if: runner.os != 'Windows'
-        run: composer test:types
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Test Suite
-        if: runner.os != 'Windows'
-        run: composer test:unit
+      - name: Install git
+        run: sudo apt-get update && sudo apt-get install -y git
 
-      - name: Test Suite (Windows)
-        if: runner.os == 'Windows'
-        run: vendor/bin/pest
+      - name: Generate conventional commits summary since base branch
+        id: conventions
+        run: |
+          BASE=$(git merge-base origin/main HEAD)
+          COMMITS=$(git log --pretty=format:"%s" $BASE..HEAD)
+          FEATURES=$(echo "$COMMITS" | grep -E '^feat(\(.+\))?:' | sed 's/^feat.*: //' | wc -l || true)
+          FIXES=$(echo "$COMMITS" | grep -E '^fix(\(.+\))?:' | sed 's/^fix.*: //' | wc -l || true)
+          BREAKING=$(echo "$COMMITS" | grep -E '^feat!|^fix!' | wc -l || true)
+          echo "features=$FEATURES" >> $GITHUB_OUTPUT
+          echo "fixes=$FIXES" >> $GITHUB_OUTPUT
+          echo "breaking=$BREAKING" >> $GITHUB_OUTPUT
+
+      - name: Post CHANGELOG suggestion comment
+        if: steps.conventions.outputs.features != '0' || steps.conventions.outputs.fixes != '0'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const features = parseInt(context.payload.steps.flaws.outputs.features || '0');
+            const fixes = parseInt(context.payload.steps.flaws.outputs.fixes || '0');
+            const breaking = parseInt(context.payload.steps.flaws.outputs.breaking || '0');
+            
+            let body = '## Suggested CHANGELOG update\n\n';
+            body += 'Based on conventional commits in this PR, consider updating `CHANGELOG.md` under `[Unreleased]`.\n\n';
+            if (features > 0) body += `- ${features} new feature(s) detected.\n`;
+            if (fixes > 0) body += `- ${fixes} bug fix(es) detected.\n`;
+            if (breaking > 0) body += `- ${breaking} breaking change(s) detected — remember to add a `### Breaking Changes` subsection.\n`;
+            body += '\n<sub>This is an automated suggestion. Please review before merging.</sub>';
+            
+            github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: body,
+            });

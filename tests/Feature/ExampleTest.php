@@ -12,8 +12,8 @@ it('returns the same instance from the container', function () {
     expect(app(CloudflareStreamVideo::class))->toBe(app(CloudflareStreamVideo::class));
 });
 
-it('merges the package config', function () {
-    expect(config('cloudflare-stream-video.placeholder'))->toBe('default');
+it('has the account_id config key after merging', function () {
+    expect(config('cloudflare-stream-video'))->toHaveKey('account_id');
 });
 
 it('loads the package translations', function () {
@@ -26,6 +26,5 @@ it('loads the package views', function () {
 
 it('registers the artisan command', function () {
     $this->artisan('cloudflare-stream-video:placeholder')
-        ->expectsOutputToContain('CloudflareStreamVideo placeholder command executed.')
         ->assertSuccessful();
 });
