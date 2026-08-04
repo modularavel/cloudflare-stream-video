@@ -3,7 +3,7 @@
 </p>
 
 <div align="center">
-    <h1>Cloudflare Stream Video Package</h1>
+    <h1>modularavel/cloudflare-stream-video</h1>
 </div>
 
 <p align="center">

@@ -78,6 +78,11 @@ class CloudflareStreamVideoServiceProvider extends ServiceProvider
             __DIR__.'/../lang' => $this->app->langPath('vendor/cloudflare-stream-video'),
         ], ['cloudflare-stream-video', 'cloudflare-stream-video-lang']);
 
+        // Publish database migrations.
+        $this->publishes([
+            __DIR__.'/../database/migrations' => database_path('migrations'),
+        ], ['cloudflare-stream-video', 'cloudflare-stream-video-migrations']);
+
         // Publish static public assets (currently only a gitkeep placeholder).
         $this->publishes([
             __DIR__.'/../public' => public_path('vendor/cloudflare-stream-video'),

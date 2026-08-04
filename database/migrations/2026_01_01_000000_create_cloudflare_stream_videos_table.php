@@ -31,8 +31,8 @@ return new class extends Migration
     {
         Schema::create('cloudflare_stream_videos', function (Blueprint $table) {
             // The Cloudflare-assigned UID is used as the primary identifier.
-            $table->string('uid')->primary();
-            $table->string('id')->unique(); // Legacy video UUID - kept for backwards compatibility.
+            $table->uuid('id')->primary(); // Legacy video UUID - kept for backwards compatibility.
+            $table->string('uid')->nullable();
             $table->string('status')->index(); // Processing state: ready, inprogress, error, etc.
             $table->string('thumbnail')->nullable(); // URI to the encoded thumbnail image.
             $table->string('preview')->nullable(); // URI to the Cloudflare preview/watch page.
@@ -51,7 +51,6 @@ return new class extends Migration
 
             // Indexes to speed up common lookups by creator or date range polling.
             $table->index(['created']);
-            $table->index(['status']);
             $table->index(['watermark_uid']);
         });
     }
